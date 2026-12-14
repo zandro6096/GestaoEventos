@@ -151,6 +151,17 @@ Parameters:
     NoEcho: true
     Description: Chave do job de push (header X-Job-Key). Vazia desativa o endpoint e o agendamento.
 
+  # A API acessa o banco pela rede interna. Sem isso ela sai pela internet e o grupo do RDS recusa.
+  # Sub-redes privadas com saida por NAT (Stripe, SES, SSO e push continuam acessiveis por HTTPS).
+  VpcSubnetIds:
+    Type: CommaDelimitedList
+    Default: subnet-050af4589592e2199,subnet-09ba1b9824f5d4553
+
+  # Grupo gestao-eventos-api-lambda, liberado na porta 3306 do grupo do RDS.
+  VpcSecurityGroupIds:
+    Type: CommaDelimitedList
+    Default: sg-04f67f2337b10ab23
+
 Conditions:
   IsDefaultStage: !Equals [!Ref StageName, "$default"]
   HasPushJobKey: !Not [!Equals [!Ref PushJobKey, ""]]
@@ -188,6 +199,9 @@ Resources:
       Timeout: !Ref FunctionTimeout
       ReservedConcurrentExecutions: !Ref ReservedConcurrency
       AutoPublishAlias: live
+      VpcConfig:
+        SubnetIds: !Ref VpcSubnetIds
+        SecurityGroupIds: !Ref VpcSecurityGroupIds
       ProvisionedConcurrencyConfig:
         ProvisionedConcurrentExecutions: !Ref ProvisionedConcurrency
       Tracing: Active
